@@ -1,14 +1,403 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Chemical Science (RSC) Edge Article -- manuscript template
+% UMA + learned QEq + QM/MM DeltaMLP for enzyme free energies (CM, HTDLH)
+% Built from the official RSC LaTeX article template (Overleaf, 2016 version).
+% Logos in head_foot/ are optional; without them the header is simply blank.
+% Compile: pdflatex main -> bibtex main -> pdflatex main x2  (rsc.bst ships with TeX Live, package 'rsc')
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\title{Unicorn}
-\author{moriyasuwako2524 }
-\date{December 2026}
+\documentclass[twoside,twocolumn,9pt]{article}
+\usepackage{extsizes}
+\usepackage[super,sort&compress,comma]{natbib} 
+\usepackage[version=3]{mhchem}
+\usepackage[left=1.5cm, right=1.5cm, top=1.785cm, bottom=2.0cm]{geometry}
+\usepackage{balance}
+\usepackage{mathptmx}
+\usepackage{sectsty}
+\usepackage{graphicx} 
+\usepackage{lastpage}
+\usepackage[format=plain,justification=justified,singlelinecheck=false,font={stretch=1.125,small,sf},labelfont=bf,labelsep=space]{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{fnpos}
+\usepackage[english]{babel}
+\addto{\captionsenglish}{%
+  \renewcommand{\refname}{Notes and references}
+}
+\usepackage{array}
+\usepackage{droidsans}
+\usepackage{charter}
+\usepackage[T1]{fontenc}
+\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{setspace}
+\usepackage[compact]{titlesec}
+\usepackage{hyperref}
+%%%Please don't disable any packages in the preamble, as this may cause the template to display incorrectly.%%%
+
+
+\usepackage{epstopdf}%This line makes .eps figures into .pdf - please comment out if not required.
+
+\definecolor{cream}{RGB}{222,217,201}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% AUTHOR ADDITIONS (packages/macros carried over from our JCP source)
+%%% Everything above this block is the unmodified RSC article preamble.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{amsmath,amssymb}
+\usepackage{bm}                 % bold math
+\usepackage{booktabs}           % RSC house style: no vertical rules in tables
+\usepackage{multirow}
+\usepackage{threeparttable}     % table footnotes (RSC: lower-case italic letters)
+\usepackage{siunitx}
+\DeclareSIUnit[number-unit-product = {\,}]\cal{cal}
+\DeclareSIUnit\kcal{\kilo\cal}
+\usepackage[normalem]{ulem}
+% \usepackage{algorithm, algpseudocode}  % uncomment if an algorithm box is needed
+\definecolor{darkblue}{rgb}{0,0,.5}
+\hypersetup{colorlinks=true, linkcolor=darkblue, citecolor=darkblue, urlcolor=darkblue}
+
+% ---- revision / comment macros (same as in our JCP manuscript) ----
+\newcommand{\ysrev}[1]{\textcolor{purple}{#1}}   % Y. Shao
+\newcommand{\xprev}[1]{\textcolor{blue}{#1}}
+\newcommand{\knrev}[1]{\textcolor{red}{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\placeholder}[2][3cm]{%  figure/table stand-in that compiles without files
+  \fbox{\parbox[c][#1][c]{0.92\linewidth}{\centering\sffamily\small\textcolor{gray}{#2}}}}
+% figure file if present, otherwise a grey box with the file name
+\newcommand{\figorph}[2][width=\linewidth]{\IfFileExists{#2}{\includegraphics[#1]{#2}}{\placeholder{missing: \detokenize{#2}}}}
+% RSC header/footer graphics: shown only if head_foot/ files exist
+\newcommand{\rscgfx}[2][]{\IfFileExists{#2.pdf}{\includegraphics[#1]{#2}}{\IfFileExists{#2.png}{\includegraphics[#1]{#2}}{}}}
+
+% ---- notation shorthands for this paper ----
+\newcommand{\dMLP}{$\Delta$MLP}
+\newcommand{\wB}{$\omega$B97X-D}
+\newcommand{\wBMV}{$\omega$B97M-V}
+\newcommand{\kcalmol}{\si{\kcal\per\mol}}
+\newcommand{\Eqm}{E_{\mathrm{QM/MM}}}
 
 \begin{document}
 
-\maketitle
+\pagestyle{fancy}
+\thispagestyle{plain}
+\fancypagestyle{plain}{
+%%%HEADER%%%
+\renewcommand{\headrulewidth}{0pt}
+}
+%%%END OF HEADER%%%
 
+%%%PAGE SETUP - Please do not change any commands within this section%%%
+\makeFNbottom
+\makeatletter
+\renewcommand\LARGE{\@setfontsize\LARGE{15pt}{17}}
+\renewcommand\Large{\@setfontsize\Large{12pt}{14}}
+\renewcommand\large{\@setfontsize\large{10pt}{12}}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{7pt}{10}}
+\makeatother
+
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\renewcommand\footnoterule{\vspace*{1pt}% 
+\color{cream}\hrule width 3.5in height 0.4pt \color{black}\vspace*{5pt}} 
+\setcounter{secnumdepth}{5}
+
+\makeatletter 
+\renewcommand\@biblabel[1]{#1}            
+\renewcommand\@makefntext[1]% 
+{\noindent\makebox[0pt][r]{\@thefnmark\,}#1}
+\makeatother 
+\renewcommand{\figurename}{\small{Fig.}~}
+\sectionfont{\sffamily\Large}
+\subsectionfont{\normalsize}
+\subsubsectionfont{\bf}
+\setstretch{1.125} %In particular, please do not alter this line.
+\setlength{\skip\footins}{0.8cm}
+\setlength{\footnotesep}{0.25cm}
+\setlength{\jot}{10pt}
+\titlespacing*{\section}{0pt}{4pt}{4pt}
+\titlespacing*{\subsection}{0pt}{15pt}{1pt}
+%%%END OF PAGE SETUP%%%
+
+%%%FOOTER%%%
+\fancyfoot{}
+\fancyfoot[LO,RE]{\vspace{-7.1pt}\rscgfx[height=9pt]{head_foot/LF}}
+\fancyfoot[CO]{\vspace{-7.1pt}\hspace{13.2cm}\rscgfx{head_foot/RF}}
+\fancyfoot[CE]{\vspace{-7.2pt}\hspace{-14.2cm}\rscgfx{head_foot/RF}}
+\fancyfoot[RO]{\footnotesize{\sffamily{1--\pageref{LastPage} ~\textbar  \hspace{2pt}\thepage}}}
+\fancyfoot[LE]{\footnotesize{\sffamily{\thepage~\textbar\hspace{3.45cm} 1--\pageref{LastPage}}}}
+\fancyhead{}
+\renewcommand{\headrulewidth}{0pt} 
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\arrayrulewidth}{1pt}
+\setlength{\columnsep}{6.5mm}
+\setlength\bibsep{1pt}
+%%%END OF FOOTER%%%
+
+%%%FIGURE SETUP - please do not change any commands within this section%%%
+\makeatletter 
+\newlength{\figrulesep} 
+\setlength{\figrulesep}{0.5\textfloatsep} 
+
+\newcommand{\topfigrule}{\vspace*{-1pt}% 
+\noindent{\color{cream}\rule[-\figrulesep]{\columnwidth}{1.5pt}} }
+
+\newcommand{\botfigrule}{\vspace*{-2pt}% 
+\noindent{\color{cream}\rule[\figrulesep]{\columnwidth}{1.5pt}} }
+
+\newcommand{\dblfigrule}{\vspace*{-1pt}% 
+\noindent{\color{cream}\rule[-\figrulesep]{\textwidth}{1.5pt}} }
+
+\makeatother
+%%%END OF FIGURE SETUP%%%
+
+%%%TITLE, AUTHORS AND ABSTRACT%%%
+\twocolumn[
+  \begin{@twocolumnfalse}
+{\rscgfx[height=30pt]{head_foot/journal_name}\hfill\raisebox{0pt}[0pt][0pt]{\rscgfx[height=55pt]{head_foot/RSC_LOGO_CMYK}}\\[1ex]
+\rscgfx[width=18.5cm]{head_foot/header_bar}}\par
+\vspace{1em}
+\sffamily
+\begin{tabular}{m{4.5cm} p{13.5cm} }
+
+\rscgfx{head_foot/DOI} & \noindent\LARGE{\textbf{Free-energy simulation of enzyme reactions with a universal machine-learned potential, learned charge equilibration and a QM/MM $\Delta$-model$^\dag$}} \\% TODO working title
+\vspace{0.3cm} & \vspace{0.3cm} \\
+
+ & \noindent\large{First Author,\textit{$^{a\ddag}$} Second Author,\textit{$^{a\ddag}$} Third Author\textit{$^{b}$} and Yihan Shao$^{\ast}$\textit{$^{a}$}} \\% TODO author list / order / corresponding author
+
+\rscgfx{head_foot/dates} & \noindent\normalsize{%
+% ABSTRACT: one paragraph (Chem. Sci.: roughly 50-250 words -- check current guide). No citations; write refs out in full if unavoidable.
+% Suggested 6-sentence arc:
+% (1) QM/MM free energies of enzyme reactions are accurate but costly.
+% (2) ML/MM needs (i) a transferable gas-phase PES and (ii) environment-responsive electrostatics; fixed-charge or mechanical embedding fails for polarised TSs.
+% (3) We combine the universal UMA potential, a neural charge-equilibration (QEq) model, and a TensorNet-based QM/MM $\Delta$MLP.
+% (4) Accuracy on chorismate mutase and a PETase-like hydrolase (HTDLH), two functionals.
+% (5) Umbrella-sampling PMFs reproduce QM/MM (reweighting + direct QM/MM MD) at 3--9x lower cost.
+% (6) Cheap retraining exposes functional/basis effects far larger than the ML error; practical lessons (data size, active learning).
+\todo{Abstract.}
+} \\
+
+\end{tabular}
+
+ \end{@twocolumnfalse} \vspace{0.6cm}
+
+  ]
+%%%END OF TITLE, AUTHORS AND ABSTRACT%%%
+
+%%%FONT SETUP - please do not change any commands within this section
+\renewcommand*\rmdefault{bch}\normalfont\upshape
+\rmfamily
+\section*{}
+\vspace{-1cm}
+
+%%%FOOTNOTES%%%
+\footnotetext{\textit{$^{a}$~Department of Chemistry, Brandeis University, Waltham, MA 02453, USA. E-mail: \todo{corresponding e-mail}}}
+\footnotetext{\textit{$^{b}$~\todo{Department of Chemistry and Biochemistry, University of Oklahoma, Norman, OK 73019, USA (check)}}}
+\footnotetext{\dag~Electronic supplementary information (ESI) available: \todo{list}. See DOI: 00.0000/00000000.}
+\footnotetext{\ddag~These authors contributed equally to this work.}
+%%%END OF FOOTNOTES%%%
+
+%%%MAIN TEXT%%%%
+% Main-text footnotes: \footnote[num]{...}; corresponding author = 1, ESI = 2, so start at [3].
+
+%=====================================================================
 \section{Introduction}
+%=====================================================================
+% P1  Enzyme catalysis and QM/MM free energies: why ab initio QM/MM umbrella sampling is the reference, and why it is too expensive for routine use / screening.
+\todo{P1: QM/MM free energies -- accuracy vs.\ cost.}
 
+% P2  ML/MM: replacing the QM region by an MLP. Cite NNP/MM, Pan/Shao MLP+$\Delta$MLP for ai-QM/MM\cite{Pan2021JCTC}, Boeselt/Riniker, AMP, FieldSchNet, ...
+\todo{P2: ML/MM literature.}\cite{Pan2021JCTC}
+
+% P3  The embedding problem: mechanical vs.\ electrostatic embedding; charges must respond to geometry and environment; EMLE\cite{Zinovjev2023JCTC,Gradisteanu2026ChemSci}; QEq-based MLPs (4G-HDNNP\cite{Ko2021NatCommun}, classic QEq\cite{Rappe1991JPC}).
+\todo{P3: electrostatic embedding and charge models.}\cite{Zinovjev2023JCTC,Gradisteanu2026ChemSci,Rappe1991JPC,Ko2021NatCommun}
+
+% P4  Foundation / universal MLPs (UMA, OMol25): transferable gas-phase PES, but no MM coupling and fixed reference level.
+\todo{P4: universal potentials and what they lack for QM/MM.}
+
+% P5  This work: UMA + learned QEq + QM/MM $\Delta$MLP; two enzymes (CM, HTDLH), two functionals; the four claims below.
+%     (1) accuracy <1 kcal/mol; (2) PMFs match QM/MM at 3--9x lower cost; (3) functional/basis effects >> ML error;
+%     (4) practical lessons: data size, active learning, QM/MM gradient check.
+\todo{P5: this work and outline of the paper.}
+
+%=====================================================================
+\section{Theory and methods}
+%=====================================================================
+\subsection{ML/MM energy decomposition}
+% Electrostatic-embedding QM/MM energy split into a gas-phase part, a charge (embedding) part and a residual.
+\begin{equation}
+  \Eqm(\mathbf{R}_\mathrm{QM},\mathbf{R}_\mathrm{MM})
+  = E_\mathrm{UMA}(\mathbf{R}_\mathrm{QM}) + c
+  + E^\mathrm{QEq}_\mathrm{charge}(\mathbf{R}_\mathrm{QM},\mathbf{R}_\mathrm{MM})
+  + \Delta E_\mathrm{MLP}(\mathbf{R}_\mathrm{QM},\mathbf{R}_\mathrm{MM})
+  + E_\mathrm{MM}
+  \label{eq:decomp}
+\end{equation}
+\todo{Define each term; $c$ = constant offset; which terms are trained on what labels; vdW/bonded QM--MM terms at MM level; link-atom treatment (HTDLH).}
+
+\subsection{Gas-phase potential: UMA}
+\todo{uma-s-1p2, OMol25 task, total charge/spin input, used frozen (no fine-tuning); fairchem-core version.}
+
+\subsection{Learned charge equilibration}
+% Variational QEq: $E(\mathbf{q}) = \sum_i \chi_i q_i + \tfrac12 \sum_{ij} J_{ij} q_i q_j + \sum_i q_i \phi^\mathrm{MM}_i$, with $\sum_i q_i = Q_\mathrm{QM}$.
+\begin{equation}
+  E^\mathrm{QEq}(\mathbf{q}) = \sum_i \chi_i q_i + \frac{1}{2}\sum_{ij} J_{ij} q_i q_j
+  + \sum_i q_i\,\phi^\mathrm{MM}_i , \qquad \sum_i q_i = Q_\mathrm{QM}
+  \label{eq:qeq}
+\end{equation}
+\todo{$\chi_i$, $J_{ii}$ (and Gaussian widths) from a QM-only TensorNet; bordered linear solve with Lagrange multiplier; training targets (ESP/field/charges?); polarisation response to the MM field.}
+
+\subsection{QM/MM $\Delta$-model}
+\todo{TensorNet-QMMM: inputs (QM geometry + MM potential/field), target = residual after UMA + $c$ + QEq; $\phi$ and GESP from autograd; loss weights for E, F, ESP.}
+
+\subsection{Training data and active learning}
+\todo{Frames from QM/MM umbrella sampling; labels (B3LYP-D3(BJ)/6-31G*, \wB); train/val/test splits; active-learning rounds (HTDLH).}
+
+\subsection{Enzyme systems}
+\paragraph{Chorismate mutase (CM).~~}
+\todo{PDB, preparation, QM region (24 atoms, no link atoms), reaction coordinate $\xi$.}
+\paragraph{HTDLH.~~}
+\todo{PETase-like hydrolase; Cys$\to$His proton transfer; QM region (57 atoms, 3 link atoms); $\xi$.}
+
+\subsection{Free-energy simulations and reweighting}
+\todo{sander + QMHub ML/MM engine; umbrella windows, force constants, ps per window; MBAR\cite{Shirts2008JCP} / UI (unify!); FEP reweighting to \wB{} and \wBMV/def2-TZVPP; bootstrap errors; direct QM/MM MD reference.}
+
+\subsection{Software and implementation}
+\todo{MLPUI (charge model, TensorNet-QMMM), QMHub, Q-Chem versions, hardware for timings.}
+
+%=====================================================================
+\section{Results and discussion}
+%=====================================================================
+\begin{figure*}[t]
+  \centering
+  \placeholder[5cm]{Fig.\ 1: model and workflow. Eqn~(\ref{eq:decomp}) schematic + umbrella MD $\to$ frames $\to$ labels (E, F, ESP, field) $\to$ QEq $\to$ $\Delta$MLP $\to$ ML/MM MD $\to$ reweighting check.}
+  \caption{\todo{Caption.} Overview of the UMA + QEq + $\Delta$MLP model and workflow.}
+  \label{fig:workflow}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \placeholder[4cm]{Fig.\ 2: active sites and QM regions of CM (a) and HTDLH (b).}
+  \caption{\todo{Caption.} QM regions of (a) chorismate mutase and (b) HTDLH.}
+  \label{fig:systems}
+\end{figure}
+
+\subsection{Accuracy of energies, forces and electrostatics}
+% Fig. 3 parity plots (hexbin, log count colour bar), both enzymes, both functionals. Report RMSE/MAE table in ESI.
+% SI: why a learned charge model (fixed charges / classical QEq baselines).
+\todo{Fig.~\ref{fig:parity}: test-set errors; decomposition by term.}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[width=\textwidth]{figures/fig3_parity.pdf}
+  \caption{\todo{Caption.} Parity plots of QM/MM energies and forces on held-out test frames.}
+  \label{fig:parity}
+\end{figure*}
+
+\subsection{Free-energy profiles}
+\paragraph{Chorismate mutase.~~}
+\todo{Fig.~\ref{fig:pmf}a: ML/MM vs.\ reweighted vs.\ direct QM/MM; barrier and $\Delta G$.}
+\paragraph{HTDLH.~~}
+\todo{Fig.~\ref{fig:pmf}b; out-of-distribution failure of the round-1 model and how active learning fixes it (details in ESI).}
+
+\begin{figure*}[t]
+  \centering
+  \figorph[width=\textwidth]{figures/fig4_pmf.pdf}
+  \caption{\todo{Caption.} Potentials of mean force for (a) CM and (b) HTDLH from ML/MM umbrella sampling, reweighting to the reference level, and direct QM/MM MD.}
+  \label{fig:pmf}
+\end{figure*}
+
+\subsection{How much training data is needed?}
+\todo{Fig.~\ref{fig:lc}: learning curves (test RMSE and PMF barrier vs.\ training-set size); what goes wrong with too little data.}
+
+\begin{figure}[t]
+  \centering
+  \figorph{figures/fig6_learning_curve.pdf}
+  \caption{\todo{Caption.} Data efficiency.}
+  \label{fig:lc}
+\end{figure}
+
+\subsection{Effect of the functional and basis set}
+\todo{Fig.~\ref{fig:lot}: B3LYP vs.\ \wB{} vs.\ \wBMV/def2-TZVPP (and DLPNO-CCSD(T) correction if available); comparison with experiment in Table~\ref{tbl:barriers}.}
+
+\begin{figure}[t]
+  \centering
+  \figorph{figures/fig5_level_of_theory.pdf}
+  \caption{\todo{Caption.} Functional and basis-set dependence of the free-energy barrier.}
+  \label{fig:lot}
+\end{figure}
+
+\begin{table}[h]
+\small
+  \caption{\ Free-energy barriers $\Delta G^\ddagger$ and reaction free energies $\Delta_\mathrm{r} G$ (\kcalmol) \todo{fill}}
+  \label{tbl:barriers}
+  \begin{threeparttable}
+  \begin{tabular*}{0.48\textwidth}{@{\extracolsep{\fill}}lcccc}
+    \toprule
+     & \multicolumn{2}{c}{CM} & \multicolumn{2}{c}{HTDLH} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Method & $\Delta G^\ddagger$ & $\Delta_\mathrm{r} G$ & $\Delta G^\ddagger$ & $\Delta_\mathrm{r} G$ \\
+    \midrule
+    B3LYP-D3(BJ) QM/MM\tnote{\textit{a}} & -- & -- & -- & -- \\
+    ML/MM (B3LYP)                        & -- & -- & -- & -- \\
+    ML/MM (\wB)                          & -- & -- & -- & -- \\
+    \wB{} (reweighted)                   & -- & -- & -- & -- \\
+    \wBMV/def2-TZVPP (FEP)               & -- & -- & -- & -- \\
+    Experiment\tnote{\textit{b}}         & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular*}
+  \begin{tablenotes}\footnotesize
+    \item[\textit{a}] Direct QM/MM MD. \item[\textit{b}] From $k_\mathrm{cat}$ \todo{ref}.
+  \end{tablenotes}
+  \end{threeparttable}
+\end{table}
+
+\subsection{Computational cost}
+\begin{table}[h]
+\small
+  \caption{\ Cost of direct QM/MM and ML/MM simulations \todo{fill}}
+  \label{tbl:cost}
+  \begin{tabular*}{0.48\textwidth}{@{\extracolsep{\fill}}lcc}
+    \toprule
+    & CM & HTDLH \\
+    \midrule
+    QM/MM MD (s/step)       & -- & -- \\
+    ML/MM MD (s/step)       & -- & -- \\
+    Speed-up                & -- & -- \\
+    Label generation (core-h) & -- & -- \\
+    Training (GPU-h)        & -- & -- \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+\todo{Table~\ref{tbl:cost}; where the remaining time goes (model vs.\ sander vs.\ QMHub).}
+
+\subsection{Limitations}
+\todo{Reaction-specific $\Delta$MLP; extrapolation outside training data; fixed QM region; MM-level vdW; UMA reference level differs from target.}
+
+%=====================================================================
+\section*{Conclusions}
+%=====================================================================
+\todo{Conclusions -- restate the four claims; outlook (screening variants, other enzymes, higher-level references).}
+
+\section*{Author contributions}
+% CRediT roles: Conceptualization, Data curation, Formal analysis, Funding acquisition, Investigation, Methodology,
+% Project administration, Resources, Software, Supervision, Validation, Visualization, Writing -- original draft, Writing -- review \& editing.
+\todo{CRediT statement.}
+
+\section*{Conflicts of interest}
+There are no conflicts to declare.
+
+\section*{Data availability}
+\todo{Code (MLPUI, QMHub engine; repository + version), trained models, training/test datasets and simulation inputs (e.g.\ Zenodo DOI). ESI contents.}
+
+\section*{Acknowledgements}
+\todo{Funding (grant numbers); computing resources (Pete, OSU HPCC; OSCER, University of Oklahoma -- check wording).}
+
+%%%END OF MAIN TEXT%%%
+
+\balance
+
+%%%REFERENCES%%%
+\renewcommand\refname{Notes and references}
+\bibliography{refs}
+\bibliographystyle{rsc}
 \end{document}

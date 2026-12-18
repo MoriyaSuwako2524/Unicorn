@@ -74,7 +74,7 @@ Claisen rearrangement. Best estimate: \textbf{20.6 $\pm$ 0.4} kcal/mol ($\omega$
 \begin{column}{0.48\textwidth}
 \begin{block}{HTDLH (PETase-like hydrolase)}
 \small
-Cys$\rightarrow$His proton transfer. Best estimate: \textbf{12.6 $\pm$ 0.4} kcal/mol ($\omega$B97M-V/def2-TZVPP + DLPNO-CCSD(T)).
+Cys$\rightarrow$His proton transfer. Best estimate: \textbf{12.8 $\pm$ 0.4} kcal/mol ($\omega$B97M-V/def2-TZVPP + DLPNO-CCSD(T)).
 \end{block}
 \end{column}
 \end{columns}
@@ -92,7 +92,7 @@ Cys$\rightarrow$His proton transfer. Best estimate: \textbf{12.6 $\pm$ 0.4} kcal
 Fig.\ 1 & Model and workflow schematic & \multicolumn{2}{l}{\missing\ (QEq part exists)} \\
 Fig.\ 2 & Two systems: active sites, QM regions & \missing & \missing \\
 Fig.\ 3 & Test-set accuracy (parity, both levels) & \done & \done \\
-Fig.\ 4 & PMFs at two DFT levels (+ direct QM/MM for CM) & \done\ (40 ps) & \done\ (40 ps; figure still 20 ps) \\
+Fig.\ 4 & PMFs at two DFT levels (+ direct QM/MM for CM) & \done\ (40 ps) & \done\ (40 ps) \\
 Fig.\ 5 & Level of theory: functional vs.\ basis, DLPNO-CCSD(T) & \done & \done \\
 Fig.\ 6 & Data efficiency (learning curve) & \done & \missing \\
 Table 1 & Cost: QM/MM vs.\ ML/MM, step breakdown, labels, references & \done & \done \\
@@ -271,7 +271,7 @@ $\omega$B97X-D ML/MM & 9.0 $\pm$ 0.2 & 9.1 $\pm$ 0.2 \\
 \end{tabular}
 \end{block}
 $\Delta G$ (40 ps): +3.5 (B3LYP), +2.5 ($\omega$B97X-D).\\
-Figure shows 20 ps; 40-ps curves are on the $\Delta$MLP slide. Umbrella integration, SEM over 4 blocks.\\[0.3em]
+Umbrella integration; SEM over four 10-ps blocks. 40 ps changes the barriers by $\leq$0.1.\\[0.3em]
 B3LYP runs have no S--C27 wall; min S--C27 2.13\,\AA\ over 40 ps.\\[0.3em]
 Direct QM/MM (Q-Chem 6.3): on hold (original author).
 \end{column}
@@ -434,14 +434,13 @@ Model inference dominates; QMHub overhead is negligible. QM/MM uses MTS (B3LYP e
 \begin{tabular}{@{}lcc@{}}
 & CM & HTDLH \\
 B3LYP-D3(BJ)/6-31G* ML/MM & 11.2 & 7.4 \\
-$\omega$B97X-D/6-31+G* ML/MM & 18.8 & 8.8$^a$ \\
-$\omega$B97M-V/6-31+G* & 20.0 & 10.2 \\
-$\omega$B97M-V/def2-TZVPP & 20.1 & 11.4 \\
-+ DLPNO-CCSD(T) & \textbf{20.6} & \textbf{12.6} \\
+$\omega$B97X-D/6-31+G* ML/MM & 18.8 & 9.1 \\
+$\omega$B97M-V/6-31+G* & 20.0 & 10.1 \\
+$\omega$B97M-V/def2-TZVPP & 20.1 & 11.6 \\
++ DLPNO-CCSD(T) & \textbf{20.6} & \textbf{12.8} \\
 \end{tabular}
 \end{block}
-$^a$0.1-\AA\ bins used for FEP (UI curve: 9.0).\\
-Functional +1.2 / +1.3; basis +0.1 / +1.2; correlation +0.5 / +1.2.
+Both on 40-ps baselines. Steps (CM / HTDLH): functional +1.2 / +1.0; basis +0.1 / +1.5; correlation +0.5 / +1.2.
 \end{column}
 \end{columns}
 
@@ -462,7 +461,7 @@ Functional +1.2 / +1.3; basis +0.1 / +1.2; correlation +0.5 / +1.2.
 \end{columns}
 
 \small
-Each step is FEP on the same frames (CM 1120, HTDLH 1209). The HTDLH barrier rises at every step; the basis matters for the S/H transfer but not for CM.
+Each step is FEP on the same frames (CM 1120 over 40 ps; HTDLH 1209, drawn from the first 20 ps) added to the 40-ps ML/MM PMF. The HTDLH barrier rises at every step; the basis matters for the S/H transfer but not for CM.
 
 \end{frame}
 
@@ -487,8 +486,8 @@ DLPNO-CCSD(T)/def2-TZVPP, NormalPNO; T1 $\leq$ 0.019.
 $\Delta\Delta G^\ddagger$ & +0.51 $\pm$ 0.25 & +1.19 $\pm$ 0.27 \\
 $\Delta\Delta G$ & $-$0.22 $\pm$ 0.20 & +2.51 $\pm$ 0.25 \\
 \midrule
-Best $\Delta G^\ddagger$ & 20.6 $\pm$ 0.4 & 12.6 $\pm$ 0.4 \\
-Best $\Delta G$ & $-$17.2 & +8.1 \\
+Best $\Delta G^\ddagger$ & 20.6 $\pm$ 0.4 & 12.8 $\pm$ 0.4 \\
+Best $\Delta G$ & $-$17.2 & +8.2 \\
 \bottomrule
 \end{tabular}
 
@@ -512,7 +511,7 @@ $\omega$B97M-V is already close to coupled cluster: the barrier correction is +0
  & B3LYP & $\omega$B97X-D & $\omega$B97M-V & + CC corr. & Experiment \\
 \midrule
 CM barrier (kcal/mol) & 11.1 & 18.8 & 20.1 & 20.6 $\pm$ 0.4 & 15.4 (BsCM, 25\,$^\circ$C) \\
-HTDLH proton transfer & 7.4 & 9.1 & 11.4 & 12.6 $\pm$ 0.4 & \textcolor{todoorange}{\textbf{?}} \\
+HTDLH proton transfer & 7.4 & 9.1 & 11.6 & 12.8 $\pm$ 0.4 & \textcolor{todoorange}{\textbf{?}} \\
 \bottomrule
 \end{tabular}}
 
@@ -525,7 +524,7 @@ Kast et al.\ 1996: $\Delta G^\ddagger$ = 15.4, $\Delta H^\ddagger$ = 12.7, $\Del
 \end{block}
 \end{column}
 \begin{column}{0.48\textwidth}
-\placeholder[0.30\textheight]{HTDLH: is the proton transfer rate-limiting? Product is uphill (+5.6 to +8.1); likely coupled to acylation. Need literature kinetics.}
+\placeholder[0.30\textheight]{HTDLH: is the proton transfer rate-limiting? Product is uphill (+5.7 to +8.2); likely coupled to acylation. Need literature kinetics.}
 \end{column}
 \end{columns}
 
@@ -612,7 +611,7 @@ Active learning: label the drifting frames and retrain (two rounds).
 \midrule
 1 & DLPNO-CCSD(T) correction & \done\ 180/180 frames & -- \\
 2 & Functional vs.\ basis split (6-31+G*) & \done & -- \\
-3 & HTDLH 40 ps/window & \done\ (7.4 / 9.1); redraw Fig.\ 4b, redo reweighting on 40 ps? & analysis \\
+3 & HTDLH 40 ps/window & \done\ (7.4 / 9.1); figures and reweighting on 40 ps & -- \\
 4 & HTDLH direct QM/MM (Q-Chem 6.3) & on hold (original author) & $\sim$40 h per 10-ps window \\
 5 & Experimental comparison & CM found (15.4); HTDLH open & reading \\
 6 & Figures 1 and 2 (workflow, active sites) & \missing & drawing \\
@@ -651,7 +650,7 @@ Data and figures for these slides: \texttt{data/} and \texttt{slides/paper\_plan
 \begin{itemize}
 \item HTDLH direct QM/MM: rerun or use the original author's new run?
 \item How to frame the CM gap to experiment ($\sim$20.7 vs.\ 15.4)?
-\item HTDLH product uphill (+8.1): say proton transfer couples to acylation?
+\item HTDLH product uphill (+8.2): say proton transfer couples to acylation?
 \item HTDLH 9.0 (original author, Q-Chem 5.2) vs.\ 7.3: confirm his Q-Chem version.
 \end{itemize}
 \end{alertblock}

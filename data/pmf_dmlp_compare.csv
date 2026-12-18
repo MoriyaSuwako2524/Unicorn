@@ -1,0 +1,9 @@
+system,level,model,ps,barrier,barrier_sem,dG,dG_sem
+CM,B3LYP-D3(BJ)/6-31G*,full model,40.0,11.17,0.14,-15.53,0.26
+CM,B3LYP-D3(BJ)/6-31G*,no ΔMLP,40.0,17.92,0.13,-18.02,0.11
+CM,ωB97X-D/6-31+G*,full model,40.0,18.81,0.19,-16.89,0.12
+CM,ωB97X-D/6-31+G*,no ΔMLP,40.0,18.68,0.18,-16.53,0.11
+HTDLH,B3LYP-D3(BJ)/6-31G*,full model,40.0,7.39,0.14,3.45,0.2
+HTDLH,B3LYP-D3(BJ)/6-31G*,no ΔMLP,20.0,9.31,0.29,2.08,0.5
+HTDLH,ωB97X-D/6-31+G*,full model,40.0,9.07,0.17,2.45,0.26
+HTDLH,ωB97X-D/6-31+G*,no ΔMLP,20.0,9.24,0.28,3.67,0.3

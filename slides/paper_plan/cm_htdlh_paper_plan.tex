@@ -1,0 +1,663 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{AnnArbor}
+\usecolortheme{orchid}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath,bm}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\definecolor{deepviolet}{RGB}{74,42,115}
+\definecolor{softviolet}{RGB}{238,232,247}
+\definecolor{photogreen}{RGB}{35,126,96}
+\definecolor{qeqblue}{RGB}{47,127,191}
+\setbeamercolor{structure}{fg=deepviolet}
+\setbeamercolor{alerted text}{fg=photogreen}
+
+\AtBeginSection[]{
+  \begin{frame}{}
+    \tableofcontents[currentsection,hideothersubsections]
+  \end{frame}
+}
+
+\author[Zexuan Wei]{Zexuan Wei}
+\institute[Brandeis]{Brandeis University}
+\title[Paper plan]{ML/MM Free Energies in Enzymes:\\Paper Storyline and Missing Pieces}
+\date[Dec 17, 2026]{Status update: December 17, 2026}
+
+
+\definecolor{todoorange}{RGB}{214,120,30}
+\definecolor{todobg}{RGB}{253,242,228}
+% placeholder box: \placeholder[height]{text}
+\newcommand{\placeholder}[2][0.30\textheight]{%
+  \fcolorbox{todoorange}{todobg}{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering\small\textcolor{todoorange}{\textbf{TODO}}\\[0.2em]#2}}}
+\newcommand{\done}{\textcolor{photogreen}{\textbf{[done]}}}
+\newcommand{\running}{\textcolor{qeqblue}{\textbf{[running]}}}
+\newcommand{\missing}{\textcolor{todoorange}{\textbf{[missing]}}}
+\newcommand{\prelim}{\textcolor{qeqblue}{\textbf{[prelim.]}}}
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ================================================================
+\section{The Story}
+
+\begin{frame}{The Paper in Four Claims}
+
+\begin{enumerate}
+\item \textbf{Model.} UMA + learned charge equilibration (NN-QEq) + $\Delta$MLP reproduces DFT QM/MM energies, forces and electrostatics to $<$1 kcal/mol in two enzymes and two functionals.
+\vspace{0.3em}
+\item \textbf{Free energies.} ML/MM umbrella sampling reproduces QM/MM free-energy profiles (direct QM/MM MD for CM; reweighting for both) at 3--9$\times$ lower cost.
+\vspace{0.3em}
+\item \textbf{Level of theory.} Cheap sampling lets us push the reference to $\omega$B97M-V/def2-TZVPP and DLPNO-CCSD(T). The functional changes the barrier far more than the ML error does.
+\vspace{0.3em}
+\item \textbf{Practical lessons.} How much data is needed, how active learning catches extrapolation, and a wrong-gradient bug in an older Q-Chem QM/MM build.
+\end{enumerate}
+
+\vspace{0.4em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{block}{Chorismate mutase (CM)}
+\small
+Claisen rearrangement. Best estimate: \textbf{20.6 $\pm$ 0.4} kcal/mol ($\omega$B97M-V/def2-TZVPP + DLPNO-CCSD(T)).
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{block}{HTDLH (PETase-like hydrolase)}
+\small
+Cys$\rightarrow$His proton transfer. Best estimate: \textbf{12.6 $\pm$ 0.4} kcal/mol ($\omega$B97M-V/def2-TZVPP + DLPNO-CCSD(T)).
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{Figures and Their Status}
+
+\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llll@{}}
+\toprule
+& Content & CM & HTDLH \\
+\midrule
+Fig.\ 1 & Model and workflow schematic & \multicolumn{2}{l}{\missing\ (QEq part exists)} \\
+Fig.\ 2 & Two systems: active sites, QM regions & \missing & \missing \\
+Fig.\ 3 & Test-set accuracy (parity, both levels) & \done & \done \\
+Fig.\ 4 & PMFs at two DFT levels (+ direct QM/MM for CM) & \done\ (40 ps) & \done\ (40 ps; figure still 20 ps) \\
+Fig.\ 5 & Level of theory: functional vs.\ basis, DLPNO-CCSD(T) & \done & \done \\
+Fig.\ 6 & Data efficiency (learning curve) & \done & \missing \\
+Table 1 & Cost: QM/MM vs.\ ML/MM, step breakdown, labels, references & \done & \done \\
+SI & Effect of $\Delta$MLP (UMA + QEq only), both levels & \done\ (40 ps) & \done\ (20 ps) \\
+Table 2 & Barriers vs.\ experiment and literature & \done\ (needs citation check) & \missing \\
+SI & Charge-model benchmark, Q-Chem 5.2 gradient check & \done & \done\ (5.2) / \missing\ (charges) \\
+SI & Active learning: detect and fix extrapolation & -- & \done\ rounds 1 and 2 \\
+SI & Direct QM/MM for HTDLH & -- & on hold (original author) \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+\done: data exist \quad \running: jobs running \quad \missing: not started
+
+\end{frame}
+
+% ================================================================
+\section{Method and Systems}
+
+\begin{frame}{Fig.\ 1: Model and Workflow}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.55\textwidth}
+\[
+E_{\rm QM/MM}=E_{\rm UMA}+c+E_{\rm charge}^{\rm QEq}+\Delta E_{\rm MLP}
+\]
+\centering
+\includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{figures/qeq_schematic.png}
+\end{column}
+\begin{column}{0.42\textwidth}
+\placeholder[0.55\textheight]{Full workflow figure:\\umbrella MD $\rightarrow$ frames $\rightarrow$\\QM/MM + gas labels (E, F, ESP, field) $\rightarrow$\\QEq, then $\Delta$MLP $\rightarrow$\\ML/MM MD (sander + QMHub) $\rightarrow$\\active-learning check $\rightarrow$\\reweighting to a higher level.}
+\end{column}
+\end{columns}
+
+\vspace{0.4em}
+\small
+Code: MLPUI (public, docs pushed), QMHub engine (merged), sander26. \done\ \ Datasets: release last.
+
+\end{frame}
+
+
+\begin{frame}{Fig.\ 2: Two Enzymes}
+
+\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcc@{}}
+\toprule
+ & CM & HTDLH \\
+\midrule
+Reaction & Claisen rearrangement & Cys121$\rightarrow$His202 proton transfer \\
+QM atoms / charge & 24 / $-2$ & 57 (3 link H) / $-1$ \\
+Reaction coordinate & $r$(C--O) $-$ $r$(C--C) & $r$(S--H) $-$ $r$(H--N$\delta$1) \\
+Umbrella windows & 40 & 31 (+ S--C27 $\geq$ 2.2\,\AA\ wall) \\
+Labelled frames & 11{,}151 / 1{,}599 / 1{,}598 & 4{,}340 / 620 / 620 + 420 (active learning) \\
+Training levels & B3LYP-D3(BJ)/6-31G*, $\omega$B97X-D/6-31+G* & same \\
+Reference level & \multicolumn{2}{c}{$\omega$B97M-V/def2-TZVPP (reweighting), DLPNO-CCSD(T)/def2-TZVPP (correction)} \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\placeholder[0.26\textheight]{CM active site picture\\(substrate, Arg/Glu contacts, QM region).}
+\end{column}
+\begin{column}{0.48\textwidth}
+\placeholder[0.26\textheight]{HTDLH active site picture\\(Cys121, His202, Asp170, PET; link atoms).}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ================================================================
+\section{Accuracy}
+
+\begin{frame}{Fig.\ 3: Test-Set Accuracy \done}
+
+\centering
+\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{figures/parity_wb97xd.png}
+
+\vspace{0.2em}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+System & Level & $E$ & $F$ & ESP & ESP grad. \\
+\midrule
+CM & $\omega$B97X-D/6-31+G* & 0.48 & 0.71 & 0.34 & 0.13 \\
+CM & B3LYP-D3(BJ)/6-31G* & 0.33 & 0.68 & 0.15 & 0.07 \\
+HTDLH & B3LYP-D3(BJ)/6-31G* & 0.50 & 0.75 & 0.39 & 0.14 \\
+HTDLH & $\omega$B97X-D/6-31+G* & 0.53 & 0.84 & 0.43 & 0.15 \\
+\bottomrule
+\end{tabular}
+
+{\scriptsize Test RMSE: kcal/mol, kcal/mol/\AA, kcal/mol/e, kcal/mol/\AA/e. HTDLH $\omega$B97X-D after active-learning round 2: original-test $F$ 0.90.}
+
+\end{frame}
+
+
+\begin{frame}{SI: Why a Learned Charge Model \done\ (CM) / \missing\ (HTDLH)}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.70\textheight,keepaspectratio]{figures/qeq_bars.png}
+\end{column}
+\begin{column}{0.39\textwidth}
+\small
+\begin{block}{CM}
+NN-QEq beats fixed MK charges, NN charges and classic QEq on every quantity.
+\end{block}
+\placeholder[0.25\textheight]{Same comparison for HTDLH\\(fixed-charge and classic-QEq baselines; GPU, about 1 day).}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{Fig.\ 6: How Much Data?}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.50\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/lc_rmse.png}
+
+\small CM: barrier within 0.5 kcal/mol from 800 frames. \done
+\end{column}
+\begin{column}{0.46\textwidth}
+\placeholder[0.35\textheight]{HTDLH learning curve\\(400--4340 frames): does the same data efficiency hold for a larger QM region with link atoms?}
+
+\vspace{0.4em}
+\small
+CM learning-curve PMFs stay at 10 ps (decided).
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ================================================================
+\section{Free Energies}
+
+\begin{frame}{Fig.\ 4a: CM Free Energy \done\ (40 ps/window)}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.62\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/pmf_cm.png}
+\end{column}
+\begin{column}{0.35\textwidth}
+\small
+\begin{block}{Barrier, 0--40 ps (kcal/mol)}
+\begin{tabular}{@{}lc@{}}
+Direct B3LYP QM/MM & 11.1 $\pm$ 0.1 \\
+B3LYP ML/MM & 11.2 $\pm$ 0.1 \\
+$\omega$B97X-D ML/MM & 18.8 $\pm$ 0.2 \\
+\end{tabular}
+\end{block}
+\scriptsize ML/MM vs.\ direct QM/MM: $\Delta$barrier 0.04, $\Delta\Delta G$ 0.3 kcal/mol. Error: SEM over four 10-ps blocks (MBAR).
+\end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{Fig.\ 4b: HTDLH Free Energy \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.64\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/pmf_htdlh.png}
+\end{column}
+\begin{column}{0.34\textwidth}
+\scriptsize
+\begin{block}{HTDLH, kcal/mol}
+\begin{tabular}{@{}lcc@{}}
+& 20 ps & 40 ps \\
+B3LYP ML/MM & 7.3 $\pm$ 0.2 & 7.4 $\pm$ 0.1 \\
+$\omega$B97X-D ML/MM & 9.0 $\pm$ 0.2 & 9.1 $\pm$ 0.2 \\
+\end{tabular}
+\end{block}
+$\Delta G$ (40 ps): +3.5 (B3LYP), +2.5 ($\omega$B97X-D).\\
+Figure shows 20 ps; 40-ps curves are on the $\Delta$MLP slide. Umbrella integration, SEM over 4 blocks.\\[0.3em]
+B3LYP runs have no S--C27 wall; min S--C27 2.13\,\AA\ over 40 ps.\\[0.3em]
+Direct QM/MM (Q-Chem 6.3): on hold (original author).
+\end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{SI: What Does $\Delta$MLP Do? (UMA + QEq only) \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.36\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{figures/pmf_cm_dmlp_compare.png}
+\end{column}
+\begin{column}{0.36\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{figures/pmf_htdlh_dmlp_compare.png}
+\end{column}
+\begin{column}{0.26\textwidth}
+\scriptsize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Barrier & full & no $\Delta$MLP \\
+\midrule
+CM B3LYP & 11.2 & 17.9 \\
+CM $\omega$B97X-D & 18.8 & 18.7 \\
+HT B3LYP & 7.4 & 9.3$^a$ \\
+HT $\omega$B97X-D & 9.1 & 9.2$^a$ \\
+\bottomrule
+\end{tabular}
+
+$^a$20 ps; others 40 ps. SEM 0.1--0.3.
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\small
+Without $\Delta$MLP both levels collapse onto the UMA surface ($\omega$B97M-V-trained): $\Delta$MLP carries the B3LYP$-$UMA difference (+6.7 / +1.9 kcal/mol) and is nearly zero for $\omega$B97X-D. No geometry drift without $\Delta$MLP (CM H17 leaves O5 in 0--2 of 160k frames); HTDLH B3LYP (no wall) w28 reaches S--C27 1.91\,\AA\ in 1.2\% of frames.
+
+\end{frame}
+
+
+\begin{frame}{SI: $\omega$B97X-D Model Left Its Training Data (HTDLH)}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.56\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{figures/htdlh_w2930_diagnosis.png}
+\end{column}
+\begin{column}{0.41\textwidth}
+\small
+\begin{block}{What happened \done}
+In product-side windows the Cys thiolate approached the PET carbonyl carbon (S--C27 $<$ 2.0\,\AA) and C=O stretched toward an oxyanion. These geometries were not in the training data.
+\end{block}
+\begin{alertblock}{DFT check}
+Model too low by up to 54 kcal/mol; QEq charge on the oxygen $-$1.53 vs.\ DFT $-$1.14.
+\end{alertblock}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{SI: Active Learning Fixes It \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{figures/htdlh_al1_model_check.png}
+\end{column}
+\begin{column}{0.39\textwidth}
+\small
+\begin{block}{Round 1: +220 frames}
+New-frame test: E 22.5 $\rightarrow$ 0.6, F 16.5 $\rightarrow$ 1.5.
+\end{block}
+\begin{block}{Round 2: +200 frames}
+Window 24 had started acylation; old model 22--75 kcal/mol too low.\\
+New model: within 1.7 kcal/mol on those frames. Original-test $F$ unchanged (0.90).
+\end{block}
+\begin{block}{Scope}
+Proton transfer only: S--C27 $\geq$ 2.2\,\AA\ wall; touched only in windows 26, 28, 29.
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}{Table 1: Cost \done}
+
+\centering
+\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcc@{}}
+\toprule
+ & CM & HTDLH \\
+\midrule
+Direct B3LYP QM/MM MD, s/step (MTS, Q-Chem 6.3, 12 threads) & 3.45 & 13.79 \\
+ML/MM MD, s/step (model every step, CPU torch) & 0.99 & 1.39 \\
+Speed-up (same 16-core Xeon Gold 6130F node, no GPU) & 3.5$\times$ & 9.9$\times$ \\
+\midrule
+Labels, B3LYP (QM/MM + gas, per frame) & $<$1.4 min & $\sim$1.4 min \\
+Labels, $\omega$B97X-D (per frame) & $\sim$1.9 min & $\sim$9.4 min \\
+Training (one GPU) & QEq 1.5 h + $\Delta$MLP 3 h & $\Delta$MLP 11 h (+4 h continuation) \\
+\midrule
+$\omega$B97M-V/def2-TZVPP SP (RI-J + occ-RI-K, 16 cores) & 1.4 min & 4.5 min \\
+DLPNO-CCSD(T)/def2-TZVPP SP (ORCA 6, 16 cores) & 14 min & 32 min \\
+\bottomrule
+\end{tabular}}
+
+{\scriptsize occ-RI-K is 6$\times$ faster than conventional def2-TZVPP; constant offset $-$0.26 kcal/mol, scatter 0.01.}
+
+\vspace{0.3em}
+\end{frame}
+
+
+\begin{frame}{Table 1b: Where an ML/MM Step Goes \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.60\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/mlmm_speed_breakdown.png}
+\end{column}
+\begin{column}{0.37\textwidth}
+\scriptsize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+s/step (share) & CM & HTDLH \\
+\midrule
+MD (sander) & 0.23 (23\%) & 0.16 (12\%) \\
+QMHub & 0.05 (5\%) & 0.04 (3\%) \\
+ML model & 0.71 (71\%) & 1.18 (85\%) \\
+\midrule
+ns/day ML/MM & 0.087 & 0.062 \\
+ns/day QM/MM & 0.025 & 0.006 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+Model inference dominates; QMHub overhead is negligible. QM/MM uses MTS (B3LYP every 4--6 steps), so the speed-up is conservative. GPU (bullet RTX 6000) not yet tested.
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ================================================================
+\section{Level of Theory}
+
+\begin{frame}{Fig.\ 5: Functional and Basis Effects}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.50\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{figures/level80.png}
+
+\small CM, 80 frames: the basis moves forces more than the functional does.
+\end{column}
+\begin{column}{0.47\textwidth}
+\scriptsize
+\begin{block}{Barrier (kcal/mol), same reweighting frames}
+\begin{tabular}{@{}lcc@{}}
+& CM & HTDLH \\
+B3LYP-D3(BJ)/6-31G* ML/MM & 11.2 & 7.4 \\
+$\omega$B97X-D/6-31+G* ML/MM & 18.8 & 8.8$^a$ \\
+$\omega$B97M-V/6-31+G* & 20.0 & 10.2 \\
+$\omega$B97M-V/def2-TZVPP & 20.1 & 11.4 \\
++ DLPNO-CCSD(T) & \textbf{20.6} & \textbf{12.6} \\
+\end{tabular}
+\end{block}
+$^a$0.1-\AA\ bins used for FEP (UI curve: 9.0).\\
+Functional +1.2 / +1.3; basis +0.1 / +1.2; correlation +0.5 / +1.2.
+\end{column}
+\end{columns}
+
+\end{frame}
+
+
+\begin{frame}{Fig.\ 5b: Barrier at Each Level of Theory \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{figures/level_ladder_cm.png}
+\end{column}
+\begin{column}{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{figures/level_ladder_htdlh.png}
+\end{column}
+\end{columns}
+
+\small
+Each step is FEP on the same frames (CM 1120, HTDLH 1209). The HTDLH barrier rises at every step; the basis matters for the S/H transfer but not for CM.
+
+\end{frame}
+
+
+\begin{frame}{High-Level Correction: DLPNO-CCSD(T) \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.52\textwidth}
+\small
+\begin{block}{Method}
+30 frames each at reactant, TS and product (from the reweighting set), point-charge embedding.\\
+Correction $= \langle E_{\rm CC}-E_{\rm DFT}\rangle_{\rm TS} - \langle E_{\rm CC}-E_{\rm DFT}\rangle_{\rm R}$.\\
+DLPNO-CCSD(T)/def2-TZVPP, NormalPNO; T1 $\leq$ 0.019.
+\end{block}
+\end{column}
+\begin{column}{0.45\textwidth}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+(kcal/mol) & CM & HTDLH \\
+\midrule
+$\Delta\Delta G^\ddagger$ & +0.51 $\pm$ 0.25 & +1.19 $\pm$ 0.27 \\
+$\Delta\Delta G$ & $-$0.22 $\pm$ 0.20 & +2.51 $\pm$ 0.25 \\
+\midrule
+Best $\Delta G^\ddagger$ & 20.6 $\pm$ 0.4 & 12.6 $\pm$ 0.4 \\
+Best $\Delta G$ & $-$17.2 & +8.1 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\scriptsize All 30 frames per state (180 total). Exponential-average estimator: +0.2 (CM), +1.3 (HTDLH).
+\end{column}
+\end{columns}
+
+\vspace{0.4em}
+\small
+$\omega$B97M-V is already close to coupled cluster: the barrier correction is +0.5 (CM) and +1.2 (HTDLH) kcal/mol.
+
+\end{frame}
+
+
+\begin{frame}{Table 2: Comparison with Experiment}
+
+\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & B3LYP & $\omega$B97X-D & $\omega$B97M-V & + CC corr. & Experiment \\
+\midrule
+CM barrier (kcal/mol) & 11.1 & 18.8 & 20.1 & 20.6 $\pm$ 0.4 & 15.4 (BsCM, 25\,$^\circ$C) \\
+HTDLH proton transfer & 7.4 & 9.1 & 11.4 & 12.6 $\pm$ 0.4 & \textcolor{todoorange}{\textbf{?}} \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{block}{CM}
+\scriptsize
+Kast et al.\ 1996: $\Delta G^\ddagger$ = 15.4, $\Delta H^\ddagger$ = 12.7, $\Delta S^\ddagger$ = $-$9.1 cal/mol/K. Our best estimate is $\sim$5 kcal/mol higher. Possible reasons: QM region size, reactant-state definition, or a different CM species (check Samitha's structure).
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\placeholder[0.30\textheight]{HTDLH: is the proton transfer rate-limiting? Product is uphill (+5.6 to +8.1); likely coupled to acylation. Need literature kinetics.}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ================================================================
+\section{Robustness}
+
+\begin{frame}{SI: Old Q-Chem 5.2 QM/MM Gradients Are Wrong \done}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\small
+\textbf{CM}, one QM atom (kcal/mol/\AA):
+
+\vspace{0.2em}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $x$ & $y$ & $z$ \\
+\midrule
+Finite difference & $-17.42$ & 3.61 & 25.93 \\
+Q-Chem 6.3 & $-17.42$ & 3.61 & 25.94 \\
+Q-Chem 5.2 & $-24.91$ & $-5.22$ & 14.26 \\
+\bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.48\textwidth}
+\small
+\textbf{HTDLH}, S$\gamma$, window 17:
+
+\vspace{0.2em}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $x$ & $y$ & $z$ \\
+\midrule
+Finite difference & $-47.03$ & $-9.57$ & $-0.90$ \\
+Q-Chem 6.3 & $-47.03$ & $-9.58$ & $-0.90$ \\
+Q-Chem 5.2 & $-43.10$ & $-8.61$ & $-1.11$ \\
+\bottomrule
+\end{tabular}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\small
+\begin{itemize}
+\item Q-Chem 6.3 matches finite differences within 0.014 kcal/mol/\AA\ (3 HTDLH frames).
+\item Q-Chem 5.2 is off by up to 3.9 kcal/mol/\AA\ on S$\gamma$; energies agree within 0.06 kcal/mol.
+\item The old HTDLH reference (9.0 kcal/mol) used Q-Chem 5.2, so it cannot serve as a benchmark.
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{SI: What Goes Wrong With Too Little Data}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/lc_pmf.png}
+\end{column}
+\begin{column}{0.39\textwidth}
+\small
+\begin{block}{Observed (CM) \done}
+800--3200 frames: H17 leaves O5 toward Glu192 in 600--1000 of 40k MD frames. These geometries were excluded from training.
+\end{block}
+\begin{block}{Fix (HTDLH) \done}
+Active learning: label the drifting frames and retrain (two rounds).
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ================================================================
+\section{What Is Missing}
+
+\begin{frame}{Gap List}
+
+\scriptsize
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}clll@{}}
+\toprule
+\# & Missing piece & Status & Remaining cost \\
+\midrule
+1 & DLPNO-CCSD(T) correction & \done\ 180/180 frames & -- \\
+2 & Functional vs.\ basis split (6-31+G*) & \done & -- \\
+3 & HTDLH 40 ps/window & \done\ (7.4 / 9.1); redraw Fig.\ 4b, redo reweighting on 40 ps? & analysis \\
+4 & HTDLH direct QM/MM (Q-Chem 6.3) & on hold (original author) & $\sim$40 h per 10-ps window \\
+5 & Experimental comparison & CM found (15.4); HTDLH open & reading \\
+6 & Figures 1 and 2 (workflow, active sites) & \missing & drawing \\
+7 & HTDLH learning curve, charge-model baselines & \missing & GPU, $\sim$1 day \\
+8 & One PMF estimator for both systems & MBAR (CM) vs.\ UI (HTDLH) & analysis only \\
+9 & ML/MM step profiling (Table 1) & \done\ (CPU); GPU timing optional & $<$1 day \\
+11 & HTDLH no-$\Delta$MLP runs to 40 ps & optional (now 20 ps) & 1 day \\
+10 & Dataset release & last & writing \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5em}
+\small
+Data and figures for these slides: \texttt{data/} and \texttt{slides/paper\_plan/figures/} in the Unicorn repo.
+
+\end{frame}
+
+
+\begin{frame}{Decisions and Open Questions}
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{block}{Decided}
+\scriptsize
+\begin{itemize}
+\item Methods paper (model + two enzymes).
+\item HTDLH: proton transfer only, S--C27 $\geq$ 2.2\,\AA\ wall.
+\item Reference: $\omega$B97M-V/def2-TZVPP via reweighting; DLPNO-CCSD(T) correction; no double hybrid.
+\item No SOAP result in the SI; CM learning-curve runs stay at 10 ps.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{alertblock}{Open}
+\scriptsize
+\begin{itemize}
+\item HTDLH direct QM/MM: rerun or use the original author's new run?
+\item How to frame the CM gap to experiment ($\sim$20.7 vs.\ 15.4)?
+\item HTDLH product uphill (+8.1): say proton transfer couples to acylation?
+\item HTDLH 9.0 (original author, Q-Chem 5.2) vs.\ 7.3: confirm his Q-Chem version.
+\end{itemize}
+\end{alertblock}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+\end{document}

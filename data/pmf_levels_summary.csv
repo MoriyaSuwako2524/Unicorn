@@ -1,0 +1,6 @@
+system,method,barrier_kcal_mol,block_sem_kcal_mol
+CM,"Direct QM/MM, B3LYP-D3(BJ)/6-31G*",11.13,0.14
+CM,"ML/MM, B3LYP-D3(BJ)/6-31G*",11.17,0.14
+CM,"ML/MM, ωB97X-D/6-31+G*",18.81,0.19
+HTDLH,"ML/MM, B3LYP-D3(BJ)/6-31G*",7.3,0.21
+HTDLH,"ML/MM, ωB97X-D/6-31+G*",8.98,0.24

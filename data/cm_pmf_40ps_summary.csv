@@ -1,0 +1,25 @@
+run,window,barrier,dG,boot_sd_barrier,boot_sd_dG,xi_TS
+Direct B3LYP QM/MM (Q-Chem 6.3),0-10ps,11.26,-15.47,nan,nan,-0.525
+Direct B3LYP QM/MM (Q-Chem 6.3),0-40ps,11.13,-15.23,0.07,0.09,-0.525
+Direct B3LYP QM/MM (Q-Chem 6.3),1-40ps,11.09,-15.28,nan,nan,-0.525
+Direct B3LYP QM/MM (Q-Chem 6.3),10-20ps,11.23,-15.26,nan,nan,-0.525
+Direct B3LYP QM/MM (Q-Chem 6.3),20-30ps,10.7,-15.54,nan,nan,-0.525
+Direct B3LYP QM/MM (Q-Chem 6.3),30-40ps,11.32,-14.79,nan,nan,-0.475
+B3LYP-trained ML/MM,0-10ps,11.36,-15.23,nan,nan,-0.525
+B3LYP-trained ML/MM,0-40ps,11.17,-15.53,0.07,0.09,-0.525
+B3LYP-trained ML/MM,1-40ps,11.18,-15.46,nan,nan,-0.525
+B3LYP-trained ML/MM,10-20ps,11.2,-15.27,nan,nan,-0.575
+B3LYP-trained ML/MM,20-30ps,11.47,-15.14,nan,nan,-0.575
+B3LYP-trained ML/MM,30-40ps,10.84,-16.24,nan,nan,-0.525
+ωB97X-D-trained ML/MM,0-10ps,18.3,-17.2,nan,nan,-0.375
+ωB97X-D-trained ML/MM,0-40ps,18.81,-16.89,0.09,0.15,-0.375
+ωB97X-D-trained ML/MM,1-40ps,18.81,-16.95,nan,nan,-0.375
+ωB97X-D-trained ML/MM,10-20ps,18.83,-17.1,nan,nan,-0.375
+ωB97X-D-trained ML/MM,20-30ps,19.18,-16.64,nan,nan,-0.375
+ωB97X-D-trained ML/MM,30-40ps,18.97,-17.01,nan,nan,-0.425
+ωB97X-D UMA+QEq (no ΔMLP),0-10ps,18.21,-16.65,nan,nan,-0.325
+ωB97X-D UMA+QEq (no ΔMLP),0-40ps,18.68,-16.53,0.07,0.09,-0.325
+ωB97X-D UMA+QEq (no ΔMLP),1-40ps,18.69,-16.55,nan,nan,-0.325
+ωB97X-D UMA+QEq (no ΔMLP),10-20ps,18.84,-16.69,nan,nan,-0.325
+ωB97X-D UMA+QEq (no ΔMLP),20-30ps,18.8,-16.63,nan,nan,-0.325
+ωB97X-D UMA+QEq (no ΔMLP),30-40ps,19.03,-16.23,nan,nan,-0.375
